@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lesson 1.1: Vectors</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1b1b19;--mut:#66655f;--card:#f0eee8;--grid:#e2dfd6;--acc:#c4501b;--a:#2f6fb5;--b:#2f7d4f;--r:#c4501b;--ok:#2f7d4f;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--fg:#eeeae2;--mut:#a9a69d;--card:#2a2a27;--grid:#383834;--acc:#ff8a50;--a:#6aa9ec;--b:#6fcf97;--r:#ff8a50;--ok:#6fcf97}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:1.45rem;margin:.2em 0}
+h2{font-size:1.1rem;margin:1.6em 0 .3em}
+p,li{color:var(--mut)}
+b.a{color:var(--a)}b.b{color:var(--b)}b.r{color:var(--r)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs button{border:1px solid var(--mut);background:transparent;color:var(--fg);border-radius:999px;padding:6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#wrap{position:relative;height:56vh;min-height:340px;background:var(--card);border-radius:12px;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px;margin:12px 0;font-variant-numeric:tabular-nums}
+.info div{background:var(--card);border-radius:10px;padding:8px 12px;font-size:.92rem}
+.ctl{margin:8px 0}.ctl label{font-size:.88rem;color:var(--mut)}.ctl input{width:100%;accent-color:var(--acc)}
+.note{border-left:3px solid var(--acc);padding:4px 12px;margin:10px 0;color:var(--fg)}
+.win{color:var(--ok);font-weight:700}
+.hide{display:none}
+</style></head>
+<body><main>
+<h1>Lesson 1.1: Vectors</h1>
+<p>A <b>vector</b> is an arrow: it has a <i>length</i> (how much) and a <i>direction</i> (which way). Velocity, force and acceleration are all vectors, so everything in kinematics and dynamics is built on them. Drag the arrow tips (the dots) and watch the numbers change.</p>
+
+<div class="tabs" id="tabs">
+<button data-m="comp" class="on">1. Components</button>
+<button data-m="add">2. Adding</button>
+<button data-m="sub">3. Subtracting</button>
+<button data-m="scale">4. Scaling</button>
+<button data-m="game">5. Challenge</button>
+</div>
+
+<div id="wrap"><canvas id="c"></canvas></div>
+<div class="ctl hide" id="scaleCtl"><label>Multiply <b class="a">A</b> by k = <b id="kv">1.5</b></label><input id="k" type="range" min="-2" max="3" step="0.1" value="1.5"></div>
+<div class="info" id="info"></div>
+<div class="note" id="note"></div>
+
+<h2>The ideas in one place</h2>
+<ul>
+<li><b>Components.</b> Any 2D vector can be written as (x, y): how far right, how far up. <b class="a">A</b> = (3, 2) means "3 right, 2 up".</li>
+<li><b>Length (magnitude).</b> By Pythagoras, |A| = √(x² + y²). For (3, 4) that is √25 = 5.</li>
+<li><b>Direction (angle).</b> Measured from the +x axis, counter clockwise: θ = atan2(y, x). Lesson 1.2 (trigonometry) explains where this comes from.</li>
+<li><b>Adding.</b> Put B's tail on A's tip. The arrow from start to finish is A + B. In numbers: just add the components.</li>
+<li><b>Subtracting.</b> A − B is the arrow that goes <i>from B's tip to A's tip</i>. This is how you find the position of one thing relative to another.</li>
+<li><b>Scaling.</b> k·A stretches A by k. A negative k flips it around.</li>
+</ul>
+<h2>Why this matters for mechanics</h2>
+<p>When two forces push on an object, the total force is their vector sum (tab 2). When you want "where is the stone relative to me?", you subtract position vectors (tab 3). Newton's second law, F = m·a, is a scaling (tab 4): the force vector is the acceleration vector scaled by the mass.</p>
+<h2>Try on paper</h2>
+<ol>
+<li>A = (2, 1), B = (−1, 3). What is A + B? What is A − B? <i>(Check with tabs 2 and 3.)</i></li>
+<li>What is the length of (6, 8)?</li>
+<li>Which k makes 2·(1, 2) + k·(1, 0) point straight up?</li>
+</ol>
+</main>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
+let W,H,S,ox,oy,mode='comp';
+const A={x:3,y:2},B={x:1,y:3};let target={x:4,y:-2},won=false;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function size(){const r=wrap.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);S=Math.min(W,H)/12;ox=W/2;oy=H/2;draw()}
+const toPx=(x,y)=>[ox+x*S,oy-y*S],fromPx=(px,py)=>({x:(px-ox)/S,y:(oy-py)/S});
+const snap=v=>Math.round(v*2)/2;
+function grid(){ctx.strokeStyle=css('--grid');ctx.lineWidth=1;const nx=Math.ceil(W/2/S)+1,ny=Math.ceil(H/2/S)+1;
+for(let i=-nx;i<=nx;i++){const[x]=toPx(i,0);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+for(let j=-ny;j<=ny;j++){const[,y]=toPx(0,j);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ctx.strokeStyle=css('--mut');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(W,oy);ctx.moveTo(ox,0);ctx.lineTo(ox,H);ctx.stroke();
+ctx.fillStyle=css('--mut');ctx.font='12px system-ui';ctx.fillText('x',W-14,oy-6);ctx.fillText('y',ox+6,12)}
+function arrow(x0,y0,x1,y1,col,lab,{dash=false,w=3,handle=false}={}){const[a,b]=toPx(x0,y0),[c,d]=toPx(x1,y1);const ang=Math.atan2(d-b,c-a),L=Math.hypot(c-a,d-b);
+ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash?[6,5]:[]);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c-Math.cos(ang)*Math.min(10,L),d-Math.sin(ang)*Math.min(10,L));ctx.stroke();ctx.setLineDash([]);
+if(L>2){ctx.beginPath();ctx.moveTo(c,d);ctx.lineTo(c-14*Math.cos(ang-.4),d-14*Math.sin(ang-.4));ctx.lineTo(c-14*Math.cos(ang+.4),d-14*Math.sin(ang+.4));ctx.closePath();ctx.fill()}
+if(handle){ctx.beginPath();ctx.arc(c,d,9,0,7);ctx.globalAlpha=.25;ctx.fill();ctx.globalAlpha=1}
+if(lab){ctx.font='bold 14px system-ui';ctx.fillText(lab,(a+c)/2+8,(b+d)/2-8)}}
+const f=v=>(Math.round(v*100)/100).toString();
+const mag=v=>Math.hypot(v.x,v.y),deg=v=>(Math.atan2(v.y,v.x)*180/Math.PI);
+const vs=(n,v)=>`${n} = (${f(v.x)}, ${f(v.y)})<br>|${n}| = ${f(mag(v))}, angle ${f(deg(v))}°`;
+function k(){return +document.getElementById('k').value}
+function draw(){if(!W)return;ctx.clearRect(0,0,W,H);grid();const ca=css('--a'),cb=css('--b'),cr=css('--r'),cm=css('--mut');let info='',note='';
+if(mode==='comp'){arrow(0,0,A.x,0,cm,'x = '+f(A.x),{dash:true,w:2});arrow(A.x,0,A.x,A.y,cm,'y = '+f(A.y),{dash:true,w:2});arrow(0,0,A.x,A.y,ca,'A',{handle:true});
+info=`<div>${vs('A',A)}</div><div>Check: √(${f(A.x)}² + ${f(A.y)}²) = ${f(mag(A))}</div>`;
+note='The dashed arrows are the <b>components</b>: go x to the right, then y up, and you land on the tip of A. Try to make A have length exactly 5 (hint: x = 3, y = 4).'}
+if(mode==='add'){const R={x:A.x+B.x,y:A.y+B.y};arrow(0,0,A.x,A.y,ca,'A',{handle:true});arrow(A.x,A.y,R.x,R.y,cb,'B',{handle:true});arrow(0,0,R.x,R.y,cr,'A + B');
+info=`<div>${vs('A',A)}</div><div>${vs('B',B)}</div><div>A + B = (${f(A.x)} + ${f(B.x)}, ${f(A.y)} + ${f(B.y)}) = (${f(R.x)}, ${f(R.y)})<br>|A + B| = ${f(mag(R))}</div>`;
+note='B starts where A ends (<b>tip to tail</b>). Notice |A + B| is usually <i>less</i> than |A| + |B|. Point A and B the same way: then the lengths add exactly. Point them opposite: they cancel.'}
+if(mode==='sub'){const R={x:A.x-B.x,y:A.y-B.y};arrow(0,0,A.x,A.y,ca,'A',{handle:true});arrow(0,0,B.x,B.y,cb,'B',{handle:true});arrow(B.x,B.y,A.x,A.y,cr,'A − B');
+info=`<div>${vs('A',A)}</div><div>${vs('B',B)}</div><div>A − B = (${f(R.x)}, ${f(R.y)})<br>|A − B| = ${f(mag(R))} (the distance between the tips)</div>`;
+note='Think of A as where a stone is and B as where you are. A − B is the arrow <b>from you to the stone</b>. Its length is how far apart you are.'}
+if(mode==='scale'){const kk=k(),R={x:A.x*kk,y:A.y*kk};arrow(0,0,R.x,R.y,cr,'k·A',{w:6});arrow(0,0,A.x,A.y,ca,'A',{handle:true});
+info=`<div>${vs('A',A)}</div><div>k·A = (${f(kk)}·${f(A.x)}, ${f(kk)}·${f(A.y)}) = (${f(R.x)}, ${f(R.y)})<br>|k·A| = ${f(Math.abs(kk))} × ${f(mag(A))} = ${f(mag(R))}</div>`;
+note='Scaling changes the length but keeps the line. Slide k below 0 and the arrow flips. k = 0 shrinks it to nothing. This is exactly F = m·a: force is acceleration scaled by mass.'}
+if(mode==='game'){const R={x:A.x+B.x,y:A.y+B.y};const[tx,ty]=toPx(target.x,target.y);ctx.strokeStyle=cr;ctx.lineWidth=2;ctx.beginPath();ctx.arc(tx,ty,14,0,7);ctx.stroke();ctx.beginPath();ctx.arc(tx,ty,4,0,7);ctx.fillStyle=cr;ctx.fill();
+arrow(0,0,A.x,A.y,ca,'A',{handle:true});arrow(A.x,A.y,R.x,R.y,cb,'B',{handle:true});arrow(0,0,R.x,R.y,cm,'A + B',{dash:true,w:2});
+const hit=Math.abs(R.x-target.x)<.01&&Math.abs(R.y-target.y)<.01&&mag(A)>0.4&&mag(B)>0.4;if(hit&&!won){won=true}
+info=`<div>Target = (${f(target.x)}, ${f(target.y)})</div><div>A + B = (${f(R.x)}, ${f(R.y)})</div>`;
+note=won?'<span class="win">Hit!</span> Two forces A and B combine into one total force. Click the canvas background for a new target.':'Move A and B so that <b>A + B lands exactly on the target ring</b>. Tips snap to half-grid steps. Bonus: find a way where A points up and B points down.'}
+document.getElementById('info').innerHTML=info;document.getElementById('note').innerHTML=note}
+let drag=null;
+function pick(e){const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+const tipA=toPx(A.x,A.y),tipB=(mode==='add'||mode==='game')?toPx(A.x+B.x,A.y+B.y):toPx(B.x,B.y);
+const cand=[['A',tipA]];if(mode!=='comp'&&mode!=='scale')cand.push(['B',tipB]);let best=null,bd=30;
+for(const[n,[x,y]]of cand){const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=n}}return best}
+cv.addEventListener('pointerdown',e=>{drag=pick(e);if(drag)cv.setPointerCapture(e.pointerId);else if(mode==='game'&&won){newTarget()}});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();if(!drag){cv.style.cursor=pick(e)?'grab':'default';return}
+const p=fromPx(e.clientX-r.left,e.clientY-r.top);p.x=snap(p.x);p.y=snap(p.y);
+if(drag==='A'){if(mode==='add'||mode==='game'){const bx=A.x+B.x-A.x,by=B.y;A.x=p.x;A.y=p.y;B.x=bx;B.y=by}else{A.x=p.x;A.y=p.y}}
+else{if(mode==='add'||mode==='game'){B.x=p.x-A.x;B.y=p.y-A.y}else{B.x=p.x;B.y=p.y}}draw()});
+cv.addEventListener('pointerup',()=>drag=null);
+function newTarget(){won=false;do{target={x:Math.round(Math.random()*10-5),y:Math.round(Math.random()*8-4)}}while(mag(target)<2);draw()}
+document.getElementById('tabs').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;mode=m;
+for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.m===m);
+document.getElementById('scaleCtl').classList.toggle('hide',m!=='scale');if(m==='game')newTarget();draw()});
+document.getElementById('k').addEventListener('input',e=>{document.getElementById('kv').textContent=e.target.value;draw()});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+addEventListener('resize',size);size();
+</script>
+</body></html>
